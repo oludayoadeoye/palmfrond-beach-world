@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123b3b">
+  <meta name="description" content="A tiny interactive tropical beach world, home to the Palmfrond Store.">
+  <title>Palmfrond Cove — A little beach world</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--ink:#f7f4e9;--muted:#c5d5cd;--glass:rgba(9,35,37,.58);--line:rgba(240,249,239,.17);--teal:#78d5c1;--coral:#f1a17f;--gold:#f3d19a}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#123b3b;font-family:"DM Sans",sans-serif;color:var(--ink)}
+    #world{position:fixed;inset:0;width:100%;height:100%;display:block}
+    .vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,28,30,.36),transparent 25%,transparent 62%,rgba(8,27,30,.3));z-index:1}
+    .topbar{position:fixed;z-index:3;top:20px;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand,.toolbar,.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.14)}
+    .brand{display:flex;align-items:center;gap:12px;padding:10px 15px;border-radius:18px}
+    .brand-mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#b8e3b5,#4caa93);display:grid;place-items:center;color:#153a34;font:800 19px Manrope}
+    .brand-name{font:800 14px Manrope;letter-spacing:.02em}
+    .brand-sub{font-size:10px;letter-spacing:.18em;color:#b9d1c6;text-transform:uppercase;margin-top:2px}
+    .toolbar{display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px}
+    button{font:600 12px "DM Sans";color:var(--ink);border:1px solid transparent;background:transparent;border-radius:11px;padding:10px 13px;cursor:pointer;transition:.2s}
+    button:hover{background:rgba(255,255,255,.1)}
+    button.active{background:rgba(120,213,193,.19);border-color:rgba(120,213,193,.35);color:#c7f5e8}
+    .weather{display:flex;align-items:center;gap:8px;color:#d4e5db;font-size:12px;padding:0 10px}
+    .weather .dot{width:7px;height:7px;background:#f6d69a;border-radius:50%;box-shadow:0 0 12px #f6d69a}
+    .intro{position:fixed;z-index:2;left:28px;top:130px;max-width:330px;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.28)}
+    .eyebrow{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#d4e9dc;font-weight:700}
+    h1{font:800 clamp(32px,4vw,56px)/.98 Manrope;margin:12px 0 12px;letter-spacing:-.055em}
+    .intro p{font-size:13px;line-height:1.6;color:#e0e8df;max-width:290px;margin:0}
+    .stats{position:fixed;z-index:2;left:26px;bottom:28px;display:flex;gap:10px}
+    .stat{min-width:118px;padding:13px 15px;border-radius:16px}
+    .stat-label{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:#b8d0c6}
+    .stat-value{font:800 22px Manrope;margin-top:5px}
+    .stat-note{font-size:10px;color:#a9c5b9;margin-top:2px}
+    .detail{position:fixed;z-index:2;right:25px;top:116px;width:280px;padding:18px;border-radius:20px;transition:transform .35s,opacity .35s}
+    .detail.hidden{transform:translateX(24px);opacity:0;pointer-events:none}
+    .detail-head{display:flex;justify-content:space-between;align-items:center}
+    .detail-tag{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700}
+    .close{font-size:17px;padding:3px 8px;color:#d4e5dc}
+    .detail h2{font:800 20px Manrope;letter-spacing:-.035em;margin:12px 0 6px}
+    .detail p{font-size:12px;color:#c5d5cd;line-height:1.55;margin:0 0 15px}
+    .menu-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:11px}
+    .menu-row span:last-child{color:var(--gold);font-weight:700}
+    .primary{background:#a9dfc9;color:#123b34;font-weight:800;width:100%;margin-top:14px;padding:12px}
+    .primary:hover{background:#c2f0df}
+    .bottom-hint{position:fixed;z-index:2;right:26px;bottom:28px;padding:11px 15px;border-radius:14px;font-size:10px;color:#d5e5dc}
+    .bottom-hint b{color:#fff}
+    .loading{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#347a70,#123b3b 65%);transition:opacity .6s}
+    .loading.done{opacity:0;pointer-events:none}
+    .loader-card{text-align:center}
+    .loader-icon{width:56px;height:56px;border-radius:20px;background:#b8e3b5;color:#153a34;display:grid;place-items:center;font:800 26px Manrope;margin:0 auto 15px}
+    .loader-title{font:800 17px Manrope}
+    .loader-sub{font-size:11px;color:#b8d0c6;margin-top:6px}
+    .progress{height:3px;width:160px;background:rgba(255,255,255,.18);border-radius:8px;margin:18px auto 0;overflow:hidden}
+    .progress i{display:block;width:40%;height:100%;background:#a9dfc9;animation:load 1.2s ease-in-out infinite alternate}
+    @keyframes load{to{transform:translateX(150%)}}
+    .toast{position:fixed;z-index:5;left:50%;bottom:88px;transform:translate(-50%,15px);opacity:0;padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:rgba(9,35,37,.85);backdrop-filter:blur(14px);font-size:11px;transition:.25s;pointer-events:none}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:760px){
+      .topbar{top:12px;left:12px;right:12px;align-items:flex-start}
+      .brand{padding:8px 10px}.brand-mark{width:32px;height:32px}
+      .brand-sub{display:none}.brand-name{font-size:12px}
+      .toolbar{gap:2px}.toolbar button{padding:9px 8px;font-size:10px}
+      .weather{display:none}
+      .intro{left:16px;top:91px;max-width:220px}
+      h1{font-size:32px}.intro p{font-size:11px;max-width:210px}
+      .stats{left:12px;right:12px;bottom:14px;gap:6px}
+      .stat{flex:1;min-width:0;padding:10px;border-radius:13px}
+      .stat-value{font-size:18px}.stat-label{font-size:8px}
+      .detail{top:auto;bottom:84px;right:12px;left:12px;width:auto;padding:15px}
+      .detail h2{font-size:18px}
+      .bottom-hint{display:none}
+    }
+    @media(max-width:420px){.intro p{display:none}.intro{top:82px}.stats{bottom:12px}.stat-note{display:none}.toolbar button[data-area="shore"]{display:none}}
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <div class="vignette"></div>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div><div class="brand-name">PALMFROND COVE</div><div class="brand-sub">A little beach world</div></div>
+    </div>
+    <div class="toolbar">
+      <button class="active" data-area="beach">Beach</button>
+      <button data-area="store">Store</button>
+      <button data-area="shore">Shoreline</button>
+      <div class="weather"><span class="dot"></span><span id="weatherLabel">Golden hour · 28°</span></div>
+      <button id="windBtn">Breeze</button>
+      <button id="lightBtn">☼ Sunset</button>
+    </div>
+  </div>
+  <section class="intro">
+    <div class="eyebrow">Somewhere, the tide slows down</div>
+    <h1>Take the<br>long way<br>to the sea.</h1>
+    <p>Find a shady spot, pick up a fresh coconut, and let the afternoon drift by at Palmfrond Cove.</p>
+  </section>
+  <aside class="detail glass" id="detail">
+    <div class="detail-head"><div class="detail-tag" id="detailTag">Beachside favourite</div><button class="close" id="closeDetail" aria-label="Close panel">×</button></div>
+    <h2 id="detailTitle">Palmfrond Store</h2>
+    <p id="detailCopy">A little timber kiosk under a palm-thatch roof. Fresh coconuts are chilled and ready.</p>
+    <div class="menu-row"><span>Fresh coconut</span><span>€4.50</span></div>
+    <div class="menu-row"><span>Coconut water</span><span>€3.00</span></div>
+    <div class="menu-row"><span>Island cooler</span><span>€4.00</span></div>
+    <button class="primary" id="exploreBtn">Explore the store ↗</button>
+  </aside>
+  <div class="stats">
+    <div class="stat glass"><div class="stat-label">Coconuts served</div><div class="stat-value" id="served">018</div><div class="stat-note">Fresh from the grove</div></div>
+    <div class="stat glass"><div class="stat-label">Beach visitors</div><div class="stat-value" id="visitors">024</div><div class="stat-note">Taking it slow today</div></div>
+    <div class="stat glass"><div class="stat-label">Sea temperature</div><div class="stat-value">28°</div><div class="stat-note">Just right for a swim</div></div>
+  </div>
+  <div class="bottom-hint glass"><b>Drag</b> to orbit&nbsp; · &nbsp;<b>Scroll</b> to zoom&nbsp; · &nbsp;<b>Click</b> to explore</div>
+  <div class="toast" id="toast">A fresh coconut is on its way.</div>
+  <div class="loading" id="loading"><div class="loader-card"><div class="loader-icon">P</div><div class="loader-title">Arriving at Palmfrond Cove</div><div class="loader-sub">Warming the sand and setting the tide...</div><div class="progress"><i></i></div></div></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    const canvas=document.querySelector('#world');
+    const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.18;
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+    const scene=new THREE.Scene();
+    scene.background=new THREE.Color('#a9c9c4');
+    const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,220);
+    const controls=new OrbitControls(camera,renderer.domElement);
+    controls.enableDamping=true; controls.dampingFactor=.055;
+    controls.minDistance=10; controls.maxDistance=62;
+    controls.maxPolarAngle=Math.PI*.48;
+    controls.target.set(0,2,0);
+
+    const hemi=new THREE.HemisphereLight('#fff0d6','#41675b',2.05); scene.add(hemi);
+    const sun=new THREE.DirectionalLight('#ffe0ad',3.4);
+    sun.position.set(-12,22,12); sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);
+    sun.shadow.camera.left=-24; sun.shadow.camera.right=24; sun.shadow.camera.top=24; sun.shadow.camera.bottom=-24;
+    sun.shadow.bias=-.00025; scene.add(sun);
+    const fill=new THREE.DirectionalLight('#9bd8d4',1.0); fill.position.set(12,9,-14); scene.add(fill);
+    const ambient=new THREE.AmbientLight('#e9f4e9',.22); scene.add(ambient);
+
+    const loader=new GLTFLoader();
+    const dracoLoader=new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/draco/');
+    loader.setDRACOLoader(dracoLoader);
+    const clock=new THREE.Clock();
+    const raycaster=new THREE.Raycaster();
+    const pointer=new THREE.Vector2();
+    let worldRoot=null, waterMesh=null, waterPositions=null, palmGroups=[];
+    let breeze=true, night=false, selected=null, toastTimer=null;
+    const waveMeshes=[];
+    const focusTargets={};
+    const detail=document.querySelector('#detail');
+
+    function toast(message){
+      const el=document.querySelector('#toast'); el.textContent=message; el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2100);
+    }
+    function setDetail(kind,name=''){
+      const title=document.querySelector('#detailTitle'),copy=document.querySelector('#detailCopy'),tag=document.querySelector('#detailTag'),btn=document.querySelector('#exploreBtn');
+      if(kind==='palm'){
+        tag.textContent='The shady side'; title.textContent='A little palm grove';
+        copy.textContent='Three breezy palms lean toward the lagoon. Look up and you may spot a coconut or two.';
+        btn.textContent='Back to the beach ↗';
+      }else if(kind==='coconut'){
+        tag.textContent='Fresh from the grove'; title.textContent='Coconuts, just picked';
+        copy.textContent='Green, young and full of cool coconut water. The best kind of beach refreshment.';
+        btn.textContent='Visit the store ↗';
+      }else if(kind==='shore'){
+        tag.textContent='The water is calling'; title.textContent='Turquoise shallows';
+        copy.textContent='A soft ribbon of foam, warm sand, and little waves rolling in from the lagoon.';
+        btn.textContent='Back to the beach ↗';
+      }else{
+        tag.textContent='Beachside favourite'; title.textContent='Palmfrond Store';
+        copy.textContent='A little timber kiosk under a palm-thatch roof. Fresh coconuts are chilled and ready.';
+        btn.textContent='Explore the store ↗';
+      }
+      detail.classList.remove('hidden');
+      selected=kind;
+    }
+    function objectCategory(o){
+      const chain=[]; let p=o;
+      while(p){chain.push((p.name||'').toLowerCase());p=p.parent;}
+      const n=chain.join(' ');
+      if(n.includes('palmtree')||n.includes('palm frond')||n.includes('palm crown')||n.includes('palm trunk'))return 'palm';
+      if(n.includes('coconut'))return 'coconut';
+      if(n.includes('lagoon')||n.includes('foam')||n.includes('water')||n.includes('shore'))return 'shore';
+      return 'store';
+    }
+    function boundsOf(objects){
+      const box=new THREE.Box3();
+      objects.forEach(o=>box.expandByObject(o));
+      return box;
+    }
+    function focusAt(target,zoom=1){
+      const startTarget=controls.target.clone();
+      const startPos=camera.position.clone();
+      const offset=startPos.clone().sub(startTarget);
+      const endTarget=target.clone();
+      const endPos=endTarget.clone().add(offset.multiplyScalar(zoom));
+      const t0=performance.now(),duration=850;
+      function step(now){
+        const t=Math.min(1,(now-t0)/duration),e=1-Math.pow(1-t,3);
+        controls.target.lerpVectors(startTarget,endTarget,e);
+        camera.position.lerpVectors(startPos,endPos,e);
+        if(t<1)requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    function addWater(source){
+      const box=new THREE.Box3().setFromObject(source);
+      const size=new THREE.Vector3(),center=new THREE.Vector3();box.getSize(size);box.getCenter(center);
+      focusTargets.shore=center.clone();
+      source.visible=false;
+      const geo=new THREE.PlaneGeometry(size.x*.99,size.z*.99,90,54);
+      const pos=geo.attributes.position;
+      waterPositions=pos.array.slice();
+      const mat=new THREE.MeshPhysicalMaterial({color:'#168e91',roughness:.2,metalness:.04,clearcoat:.85,clearcoatRoughness:.18});
+      waterMesh=new THREE.Mesh(geo,mat); waterMesh.name='Lagoon Water Surface';
+      waterMesh.rotation.x=-Math.PI/2;
+      waterMesh.position.set(center.x,box.max.y-.025,center.z);
+      waterMesh.receiveShadow=true;scene.add(waterMesh);
+      // A few glints make the lagoon read as water even on a small screen.
+      const glintMat=new THREE.MeshBasicMaterial({color:'#c6f0dc',transparent:true,opacity:.32});
+      for(let i=0;i<13;i++){
+        const g=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.25+Math.random()*.38,2,5),glintMat);
+        g.rotation.z=Math.PI/2;g.position.set(center.x+(Math.random()-.5)*size.x*.82,box.max.y+.012,center.z+(Math.random()-.5)*size.z*.8);
+        scene.add(g);waveMeshes.push(g);
+      }
+    }
+    function addBirds(center){
+      const birdMat=new THREE.LineBasicMaterial({color:'#f5f0df',transparent:true,opacity:.9});
+      for(let i=0;i<4;i++){
+        const pts=[new THREE.Vector3(-.25,0,0),new THREE.Vector3(0,.12,0),new THREE.Vector3(.25,0,0)];
+        const geo=new THREE.BufferGeometry().setFromPoints(pts);
+        const bird=new THREE.Line(geo,birdMat);
+        bird.position.set(center.x-8+i*5,center.y+7+(i%2),center.z-4-i*2);
+        bird.userData.phase=i*1.7;bird.userData.home=bird.position.clone();scene.add(bird);waveMeshes.push(bird);
+      }
+    }
+    function resize(){
+      camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+    }
+    addEventListener('resize',resize);
+
+    loader.load('./assets/palmfrond-beach.glb',gltf=>{
+      worldRoot=gltf.scene;scene.add(worldRoot);
+      worldRoot.traverse(o=>{
+        if(o.isMesh){
+          o.castShadow=true;o.receiveShadow=true;
+          if(o.material){o.material.side=THREE.DoubleSide;}
+        }
+        if(o.name.startsWith('PalmTree_'))palmGroups.push(o);
+      });
+      const waterSource=worldRoot.getObjectByName('Lagoon water');
+      if(waterSource)addWater(waterSource);
+      const allBox=boundsOf([worldRoot]),size=new THREE.Vector3(),center=new THREE.Vector3();
+      allBox.getSize(size);allBox.getCenter(center);
+      // Saved camera destinations are derived from actual Blender objects.
+      const storeObjects=[];
+      worldRoot.traverse(o=>{if(/store signboard|shop counter|store raised deck/i.test(o.name))storeObjects.push(o);});
+      if(storeObjects.length)focusTargets.store=boundsOf(storeObjects).getCenter(new THREE.Vector3());
+      focusTargets.beach=center.clone();
+      const initialTarget=focusTargets.store||center;
+      controls.target.copy(initialTarget);
+      if(innerWidth<760)camera.position.set(initialTarget.x+4,initialTarget.y+11,initialTarget.z+16);
+      else camera.position.set(initialTarget.x+11,initialTarget.y+13,initialTarget.z+15);
+      camera.lookAt(controls.target);
+      controls.update();
+      addBirds(center);
+      document.querySelector('#loading').classList.add('done');
+      setTimeout(()=>document.querySelector('#loading').remove(),700);
+      if(innerWidth<760)detail.classList.add('hidden');else setDetail('store');
+    },undefined,error=>{
+      console.error(error);document.querySelector('.loader-sub').textContent='The beach model could not load. Check the asset path.';
+    });
+
+    document.querySelectorAll('[data-area]').forEach(btn=>btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-area]').forEach(b=>b.classList.toggle('active',b===btn));
+      const area=btn.dataset.area;if(!focusTargets[area]&&!focusTargets.beach)return;focusAt(focusTargets[area]||focusTargets.beach,area==='store' ? .72 : 1);
+      setDetail(area==='shore'?'shore':'store');
+    }));
+    document.querySelector('#windBtn').addEventListener('click',e=>{
+      breeze=!breeze;e.currentTarget.classList.toggle('active',breeze);e.currentTarget.textContent=breeze?'Breeze':'Still air';
+      toast(breeze?'A little breeze moves through the palms.':'The palms settle in the still air.');
+    });
+    document.querySelector('#lightBtn').addEventListener('click',e=>{
+      night=!night;
+      e.currentTarget.textContent=night?'☾ Moonlight':'☼ Sunset';
+      e.currentTarget.classList.toggle('active',night);
+      sun.intensity=night ? .45 : 3.4;hemi.intensity=night ? .45 : 2.05;fill.intensity=night ? .65 : 1;
+      renderer.toneMappingExposure=night ? .72 : 1.18;
+      scene.background.set(night?'#102a38':'#a9c9c4');
+      if(waterMesh)waterMesh.material.color.set(night?'#0c4c62':'#168e91');
+      toast(night?'The cove is settling into moonlight.':'Golden hour is back.');
+    });
+    document.querySelector('#closeDetail').addEventListener('click',()=>detail.classList.add('hidden'));
+    document.querySelector('#exploreBtn').addEventListener('click',()=>{
+      if(selected==='palm'){focusAt(focusTargets.beach||controls.target);setDetail('store');}
+      else if(selected==='shore'){focusAt(focusTargets.beach||controls.target);setDetail('store');}
+      else {if(focusTargets.store)focusAt(focusTargets.store,.72);toast('Welcome to Palmfrond Store.');}
+    });
+
+    let pointerDown=null;
+    canvas.addEventListener('pointerdown',e=>{pointerDown={x:e.clientX,y:e.clientY};});
+    canvas.addEventListener('pointerup',e=>{
+      const down=pointerDown; pointerDown=null;
+      if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>7||!worldRoot)return;
+      pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
+      raycaster.setFromCamera(pointer,camera);
+      const hits=raycaster.intersectObjects([worldRoot,waterMesh].filter(Boolean),true);
+      if(!hits.length)return;
+      const hit=hits[0].object,kind=objectCategory(hit);
+      setDetail(kind);
+      const b=new THREE.Box3().setFromObject(hit),target=b.getCenter(new THREE.Vector3());
+      focusAt(target,kind==='store' ? .78 : .92);
+    });
+
+    let served=18,visitors=24,lastCount=0;
+    function animate(){
+      requestAnimationFrame(animate);
+      const t=clock.getElapsedTime();
+      controls.update();
+      if(waterMesh){
+        const p=waterMesh.geometry.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const x=waterPositions[i*3],z=waterPositions[i*3+1];
+          p.array[i*3+2]=Math.sin(x*.48+t*.85)*.055+Math.cos(z*.62-t*.68)*.035;
+        }
+        p.needsUpdate=true;waterMesh.geometry.computeVertexNormals();
+      }
+      palmGroups.forEach((p,i)=>{p.rotation.y=Math.sin(t*.62+i*1.9)*(breeze?.035:.006);});
+      waveMeshes.forEach((o,i)=>{
+        if(o.isLine){o.position.x=o.userData.home.x+Math.sin(t*.23+o.userData.phase)*1.1;o.position.z=o.userData.home.z+Math.cos(t*.25+o.userData.phase)*.55;}
+        else{o.position.y+=Math.sin(t*1.4+i)*.0004;o.material.opacity=.2+.18*(.5+.5*Math.sin(t*1.1+i));}
+      });
+      if(t-lastCount>18){lastCount=t;served++;visitors+=Math.random()>.5?1:0;document.querySelector('#served').textContent=String(served).padStart(3,'0');document.querySelector('#visitors').textContent=String(visitors).padStart(3,'0');}
+      renderer.render(scene,camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

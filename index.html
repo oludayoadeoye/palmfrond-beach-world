@@ -162,7 +162,7 @@
     const clock=new THREE.Clock();
     const raycaster=new THREE.Raycaster();
     const pointer=new THREE.Vector2();
-    let worldRoot=null, waterMesh=null, waterPositions=null, palmGroups=[];
+    let worldRoot=null, waterMesh=null, palmGroups=[];
     let breeze=true, night=false, selected=null, toastTimer=null;
     const waveMeshes=[];
     const focusTargets={};
@@ -228,10 +228,13 @@
       const size=new THREE.Vector3(),center=new THREE.Vector3();box.getSize(size);box.getCenter(center);
       focusTargets.shore=center.clone();
       source.visible=false;
-      const geo=new THREE.PlaneGeometry(size.x*.99,size.z*.99,90,54);
-      const pos=geo.attributes.position;
-      waterPositions=pos.array.slice();
-      const mat=new THREE.MeshPhysicalMaterial({color:'#168e91',roughness:.2,metalness:.04,clearcoat:.85,clearcoatRoughness:.18});
+      const geo=new THREE.PlaneGeometry(size.x*.99,size.z*.99,110,72);
+      const mat=new THREE.ShaderMaterial({
+        uniforms:{uTime:{value:0},uDeep:{value:new THREE.Color('#087b86')},uShallow:{value:new THREE.Color('#35c6b6')},uFoam:{value:new THREE.Color('#e6fff0')},uSunDir:{value:new THREE.Vector3(-.45,.82,.34).normalize()},uNight:{value:0}},
+        vertexShader:"uniform float uTime;\nvarying vec3 vWorld; varying vec3 vNormalW; varying vec2 vUv; varying float vCrest;\nvec3 wave(vec2 p,vec2 dir,float amp,float wavelength,float speed,float phase){\n  float k=6.2831853/wavelength; vec2 d=normalize(dir);\n  float f=k*dot(d,p)-uTime*speed+phase;\n  return vec3(amp*sin(f),amp*k*cos(f)*d.x,amp*k*cos(f)*d.y);\n}\nvoid main(){\n  vec3 p=position;\n  vec3 a=wave(position.xy,vec2(1.0,.22),.27,5.8,.72,0.0);\n  vec3 b=wave(position.xy,vec2(-.35,1.0),.17,3.2,.95,1.7);\n  vec3 c=wave(position.xy,vec2(.72,.68),.075,1.55,1.25,3.1);\n  vec3 d=wave(position.xy,vec2(-.9,.25),.035,.82,1.55,.8);\n  float h=a.x+b.x+c.x+d.x, dx=a.y+b.y+c.y+d.y, dz=a.z+b.z+c.z+d.z;\n  p.z+=h;\n  vec3 n=normalize(vec3(-dx,-dz,1.0));\n  vec4 world=modelMatrix*vec4(p,1.0);\n  vWorld=world.xyz; vNormalW=normalize(mat3(modelMatrix)*n); vUv=uv;\n  vCrest=smoothstep(.13,.34,length(vec2(dx,dz)));\n  gl_Position=projectionMatrix*viewMatrix*world;\n}",
+        fragmentShader:"uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFoam;\nuniform vec3 uSunDir; uniform float uNight;\nvarying vec3 vWorld; varying vec3 vNormalW; varying vec2 vUv; varying float vCrest;\nvoid main(){\n  vec3 N=normalize(vNormalW), V=normalize(cameraPosition-vWorld);\n  float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);\n  float depthMix=smoothstep(.03,.94,vUv.y);\n  vec3 water=mix(uShallow,uDeep,depthMix*.72);\n  float sunGlint=pow(max(dot(reflect(-normalize(uSunDir),N),V),0.0),72.0);\n  float shimmer=.5+.5*sin(vWorld.x*1.35+vWorld.z*.82-uTime*1.45);\n  float edge=min(min(vUv.x,1.0-vUv.x),min(vUv.y,1.0-vUv.y));\n  float shoreWave=sin(edge*92.0-uTime*2.15+sin(vUv.x*17.0)*.8);\n  float shoreFoam=(1.0-smoothstep(.012,.14,edge))*smoothstep(-.25,.62,shoreWave);\n  float crestFoam=vCrest*smoothstep(.35,.8,shimmer)*.32;\n  float foam=clamp(shoreFoam*.92+crestFoam,0.0,1.0);\n  vec3 color=water*(.84+shimmer*.12);\n  color=mix(color,vec3(.72,.96,.87),fresnel*.42);\n  color+=vec3(1.0,.83,.62)*sunGlint*(1.0-uNight)*.52;\n  color=mix(color,uFoam,foam);\n  color=mix(color,vec3(.16,.42,.52),uNight*.45);\n  gl_FragColor=vec4(color,1.0);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}",
+        side:THREE.DoubleSide
+      });
       waterMesh=new THREE.Mesh(geo,mat); waterMesh.name='Lagoon Water Surface';
       waterMesh.rotation.x=-Math.PI/2;
       waterMesh.position.set(center.x,box.max.y-.025,center.z);
@@ -308,7 +311,7 @@
       sun.intensity=night ? .45 : 3.4;hemi.intensity=night ? .45 : 2.05;fill.intensity=night ? .65 : 1;
       renderer.toneMappingExposure=night ? .72 : 1.18;
       scene.background.set(night?'#102a38':'#a9c9c4');
-      if(waterMesh)waterMesh.material.color.set(night?'#0c4c62':'#168e91');
+      if(waterMesh)waterMesh.material.uniforms.uNight.value=night?1:0;
       toast(night?'The cove is settling into moonlight.':'Golden hour is back.');
     });
     document.querySelector('#closeDetail').addEventListener('click',()=>detail.classList.add('hidden'));
@@ -339,12 +342,8 @@
       const t=clock.getElapsedTime();
       controls.update();
       if(waterMesh){
-        const p=waterMesh.geometry.attributes.position;
-        for(let i=0;i<p.count;i++){
-          const x=waterPositions[i*3],z=waterPositions[i*3+1];
-          p.array[i*3+2]=Math.sin(x*.48+t*.85)*.055+Math.cos(z*.62-t*.68)*.035;
-        }
-        p.needsUpdate=true;waterMesh.geometry.computeVertexNormals();
+        waterMesh.material.uniforms.uTime.value=t;
+        waterMesh.material.uniforms.uNight.value=night?1:0;
       }
       palmGroups.forEach((p,i)=>{p.rotation.y=Math.sin(t*.62+i*1.9)*(breeze?.035:.006);});
       waveMeshes.forEach((o,i)=>{
